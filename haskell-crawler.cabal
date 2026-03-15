@@ -1,0 +1,24 @@
+cabal-version:   3.0
+name:            haskell-crawler
+version:         0.1.0.0
+license:         NONE
+build-type:      Simple
+extra-doc-files: CHANGELOG.md
+
+common warnings
+    ghc-options: -Wall
+
+executable haskell-crawler
+    import:           warnings
+    main-is:          Main.hs
+    build-depends:    base ^>=4.20.2.0
+    hs-source-dirs:   app
+    default-language: Haskell2010
+    other-modules:
+        Lib.Core
+        Lib.Entity
+        Lib.Action
+        Menus.MainMenu
+        Menus.Menu
+        Menus.Settings
+        SaveLoadSystem
