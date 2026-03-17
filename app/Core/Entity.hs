@@ -1,4 +1,4 @@
-module Lib.Entity
+module Core.Entity
     ( Time(..)
     , Chance(..)
     , StatType(..)
@@ -20,9 +20,9 @@ module Lib.Entity
     , World(..)
     ) where
 
-import Lib.Action
+import Core.Action
 
-type Time = Int
+type Time = Integer
 type Chance = Float
 data BaseStatType
     = STR
@@ -37,17 +37,21 @@ data Stat
     | Advantage Action Float Modifier
 data Modifier = Flat | Bonus | Mult
 data Location
-    = OnGround Floor 
+    = OnGround (Int, Int, Int) 
     | InInventory EntityId
     | Equiped EntityId
 data Level = Level Int
 data Rarity = Common | Uncommon | Rare | Epic | Legendary | Mythical | TheOne
-data Weight = Weight Float
+data Weight = Weight
+    { self :: Float
+    , carrying :: Float
+    } deriving (Show)
 data Requirement
     = Level Level
     | Stat [Stat]
     | ActiveEffect Effect
     | HasTag Tag
+
 data Target = Self | Enemy | HeldItem | Area
 
 data EffectType
@@ -71,11 +75,21 @@ data TemporalEffect = TemporalEffect
     , effect :: Effect
     }
 
-data ApplyEffect = Permanent Chance Effect Target | Temporal Chance TemporalEffect Target
+data ApplyEffect
+    = Permanent Chance Effect Target
+    | Temporal Chance TemporalEffect Target
+    deriving (Show)
 
-data Tag = Tag String
+data Tag = Tag String deriving (Show)
 
-data EntityType = Player | Item | NPC | Environment
+data EntityType
+    = Player
+    | Item
+    | NPC
+    | Environment
+    deriving (Show)
+
+data EntityId = Integer deriving (Show)
 
 data Entity = Entity
     { entityId :: EntityId
@@ -90,5 +104,6 @@ data Entity = Entity
     , weight :: Weight
     , inventory :: [EntityId]
     , inInventory :: Maybe EntityId
-    , tags :: [Tag]}
+    , tags :: [Tag]
+    } deriving (Show)
 

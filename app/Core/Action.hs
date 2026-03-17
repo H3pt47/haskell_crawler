@@ -1,4 +1,4 @@
-module Lib.Action
+module Core.Action
     ( Action(..)
     , DamageType(..)
     , ElementalDamageType(..)
@@ -6,15 +6,9 @@ module Lib.Action
     , 
     ) where
 
-data KineticDamageType
-    = All
-    | Blunt
-    | Slash
-    | Pierce
-    | Choke
+import Core.Entity
 
-
-data ElementalDamageType
+data DamageType
     = All
     | Cold
     | Heat
@@ -25,12 +19,11 @@ data ElementalDamageType
     | Poison
     | Venom
     | Radioactive
-
-
-data DamageType
-    = All
-    | Kinetic KineticAttackType
-    | Elemental ElementalAttackType
+    | Blunt
+    | Slash
+    | Pierce
+    | Choke
+    deriving (Show)
 
 data Range = Range Int
 
@@ -39,17 +32,18 @@ data Attack = Attack
     , minRange :: Range
     , maxRange :: Range
     , isAoe :: Bool
-    }
+    } deriving (Show)
 
-data Action
-    = Attack [DamageType]
-    | BeingAttacked [DamageType]
-    | Equip
-    | Unequip
-    | Use
-    | Throw
-    | Destroy
-    | Detection
+data ActionArgument
+    = String String
+    | Int Int
+    | Float Float
+    | EntityId EntityId
+    deriving (Show)
+
+data ActionId = ActionId Int deriving (Show)
+
+
 
 -- who, with what, what action, against whom
 --performAction :: Entity -> Maybe Entity -> Action -> Maybe Entity -> (Entity, Maybe Entity, Maybe Entity)
