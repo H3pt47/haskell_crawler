@@ -1,7 +1,7 @@
 module Core.Entity
-    ( Time(..)
-    , Chance(..)
-    , StatType(..)
+    ( Time
+    , Chance
+    , BaseStatType(..)
     , Stat(..)
     , Modifier(..)
     , Location(..)
@@ -9,15 +9,15 @@ module Core.Entity
     , Rarity(..)
     , Weight(..)
     , Requirement(..)
-    , Resistance(..)
     , Target(..)
     , EffectType(..)
     , Effect(..)
     , TemporalEffect(..)
     , ApplyEffect(..)
+    , Tag(..)
     , EntityType(..)
+    , EntityId(..)
     , Entity(..)
-    , World(..)
     ) where
 
 import Core.Action
@@ -31,49 +31,71 @@ data BaseStatType
     | DEX
     | WIS
     | CHA
+    deriving (Show)
 data Stat
-    = Stat StatType Float
+    = Stat BaseStatType Float
     | Resistance Action Float Modifier
     | Advantage Action Float Modifier
-data Modifier = Flat | Bonus | Mult
+    deriving (Show)
+data Modifier
+    = Flat
+    | Bonus
+    | Mult
+    deriving (Show)
 data Location
-    = OnGround (Int, Int, Int) 
+    = OnTile (Int, Int, Int) 
     | InInventory EntityId
     | Equiped EntityId
-data Level = Level Int
-data Rarity = Common | Uncommon | Rare | Epic | Legendary | Mythical | TheOne
+    deriving (Show)
+data Level = Level Int deriving (Show)
+data Rarity
+    = Common
+    | Uncommon
+    | Rare
+    | Epic
+    | Legendary
+    | Mythical
+    | TheOne
+    deriving (Show)
 data Weight = Weight
     { self :: Float
     , carrying :: Float
     } deriving (Show)
 data Requirement
-    = Level Level
-    | Stat [Stat]
+    = LevelReq Level
+    | StatReq [Stat]
     | ActiveEffect Effect
     | HasTag Tag
+    deriving (Show)
 
-data Target = Self | Enemy | HeldItem | Area
+data Target
+    = Self
+    | Enemy
+    | HeldItem
+    | Area
+    deriving (Show)
 
 data EffectType
-    = givesStat [Stat]
+    = StatAlt [Stat]
     | Rarity Rarity
-    | Level Level
+    -- | Level Level
     | Requires Action Requirement
     -- | Curse CurseType
     -- | Blessing BlessingType
-    | Resistance Resistance
     | OnAction Action [ApplyEffect]
     | HasAction Action
+    deriving (Show)
 
 data Effect = Effect
     { effectName :: String
     , effectDescription :: String
-    , effectType :: [EffectType]}
+    , effectType :: [EffectType]
+    } deriving (Show)
 
 data TemporalEffect = TemporalEffect
     { timeRemaining :: Time
     , effect :: Effect
-    }
+    } deriving (Show)
 
 data ApplyEffect
     = Permanent Chance Effect Target
@@ -89,7 +111,7 @@ data EntityType
     | Environment
     deriving (Show)
 
-data EntityId = Integer deriving (Show)
+type EntityId = Integer
 
 data Entity = Entity
     { entityId :: EntityId

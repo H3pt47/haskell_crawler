@@ -1,68 +1,69 @@
-module Menus.MainMenu (
-    createMainMenu,
+module Menus.MainMenu
+    ( mainMenu
     ) where
 
 --import SaveLoadSystem
-import Lib.Core
-import Lib.Menu
+import Control.Monad.State
+import Core.Game
+import Core.Menu
+import Generator.NewGame
 
-createNewGame :: GameState -> GameState
-createNewGame gs = gs {}
+mainMenu :: Menu
+mainMenu = Menu
+    { title = "Main Menu"
+    , description = "MainMenu"
+    , menuType = Option
+    , onConfirmAction = Nothing
+    , parentInputReceiver = Nothing
+    , optionPoints =
+        [ MenuPoint
+            { text = "Continue"
+            , needsConfirmation = False
+            , action = Just continue
+            , settingsType = Nothing}
+        , MenuPoint
+            { text = "NewGame"
+            , needsConfirmation = False
+            , action = Just newGame
+            , settingsType = Nothing}
+        , MenuPoint
+            { text = "Load Game"
+            , needsConfirmation = False
+            , action = Just loadGame
+            , settingsType = Nothing}
+        , MenuPoint
+            { text = "settings"
+            , needsConfirmation = False
+            , action = Just settings
+            , settingsType = Nothing}
+        , MenuPoint
+            { text = "quitGame"
+            , needsConfirmation = True
+            , action = Just quitGame
+            , settingsType = Nothing}
+    ]}
 
-loadGame :: GameState -> GameState
-loadGame gs = gs
+continue :: Game ()
+continue = do
+    liftIO (putStrLn "Continuing")
 
-openSettings :: GameState -> GameState
-openSettings gs = gs
+newGame :: Game ()
+newGame = do
+    liftIO (putStrLn "Creating New Game")
+    sessActSuc <- setActiveSession testSession
+    case sessActSuc of
+        True -> liftIO (putStrLn "Successful")
+        _ -> liftIO (putStrLn "Failed")
 
-quitGame :: GameState -> GameState
-quitGame gs = gs
 
-createMainMenu :: OptionMenu
-createMainMenu = OptionMenu {
-    om_baseMenu = BaseMenu {
-        title = "Main Menu",
-        description = "Main Menu description",
-        parentMenu = Nothing
-    },
-    om_optionPrefix = "",
-    om_options = [
-        MenuOption {
-            mo_text = "New Game",
-            mo_action = createNewGame,
-            mo_needsConfirmation = False
-        },
-        MenuOption {
-            mo_text = "Load Game",
-            mo_action = createNewGame,
-            mo_needsConfirmation = False
-        },
-        MenuOption {
-            mo_text = "Open Settings",
-            mo_action = openSettings,
-            mo_needsConfirmation = False
-        },
-        MenuOption {
-            mo_text = "Quit Game",
-            mo_action = quitGame,
-            mo_needsConfirmation = True
-        }
-    ]
-}
+loadGame :: Game ()
+loadGame = do
+    liftIO (putStrLn "loadGame")
 
-newGameMenu :: Menu -> OptionMenu
-newGameMenu parent = OptionMenu {
-    om_baseMenu = BaseMenu {
-        title = "Difficulty",
-        description = "Select your difficulty for the new game.",
-        parentMenu = parent
-    },
-    om_optionPrefix = "",
-    om_options = [
-        MenuOption {
-            mo_text = "New Game",
-            mo_action = createNewGame,
-            mo_needsConfirmation = False
-        },
-    ]
-}
+settings :: Game ()
+settings = do
+    liftIO (putStrLn "settings")
+
+quitGame :: Game ()
+quitGame = do
+    modify $ \gs -> gs {exit = True}

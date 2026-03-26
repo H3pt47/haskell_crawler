@@ -1,19 +1,29 @@
 module Core.Game
-    ( Game(..)
+    ( Game
     , GameState(..)
     , Tile(..)
     , Floor(..)
     , World(..)
+    , getWorld
+    , setWorld
+    , getEntityMap
+    , setEntityMap
+    , getEntityById
+    , getNextEntityId
+    , addNewEntity
     , Difficulty(..)
     , Seed(..)
     , SessionSettings(..)
     , Session(..)
+    , getActiveSession
+    , setActiveSession
     , Input(..)
     , InputReceiver(..)
-    , Action(..)
+    , getCurrentInputReceiver
     ) where
 
 import Control.Monad.State
+import Data.Map
 import Core.Entity
 import Core.Action
 
@@ -23,13 +33,17 @@ data GameState = GameState
     { currentInputReceiver :: Maybe InputReceiver
     , inputBuffer :: String
     , activeSession :: Maybe Session
-    } deriving (Show)
+    , exit :: Bool
+    }
 
 data Tile
     = Wall
-    | [EntityId]
+    | TileSpace [EntityId]
     deriving (Show)
-data Floor = [[Tile]] deriving (Show)
+data Floor = Floor
+    { tiles :: [[Tile]]
+    , modifier :: [String]
+    } deriving (Show)
 
 data World = World
     { floors :: [Floor]
@@ -40,64 +54,80 @@ data World = World
     } deriving (Show)
 
 getWorld :: Game (Maybe World)
-getWorld = case getActiveSession of
-    Just s -> case world s of
-        Just w -> return Just w
+getWorld = do
+    session <- getActiveSession
+    case session of
+        Just s -> case world s of
+            Just w -> return $ Just w
+            _ -> return Nothing
         _ -> return Nothing
-    _ -> return Nothing
 
 setWorld :: World -> Game (Bool)
-setWorld w = case getActiveSession of
-    Just s -> do
-        return setActiveSession s {world = w}
-    _ -> do
-        putStrLn "Internal Error: Tried to set World parameter without active Session"
-        return False
+setWorld w = do
+    session <- getActiveSession
+    case session of
+        Just s -> do
+            setActiveSession s {world = Just w}
+        _ -> do
+            liftIO (putStrLn "Internal Error: Tried to set World parameter without active Session")
+            return False
 
-getEntityMap :: Game (Maybe Map EntityId Entity)
-getEntityMap = case getWorld of
-    Just w -> return $ Just (entities w)
-    _ -> Nothing
+getEntityMap :: Game (Maybe (Map EntityId Entity))
+getEntityMap = do
+    world <- getWorld
+    case world of
+        Just w -> return $ Just (entities w)
+        _ -> return Nothing
 
 setEntityMap :: Map EntityId Entity -> Game (Bool)
-setEntityMap m = case getWorld of
-    Just w -> do
-        return setWorld w {entities = m}
-    _ -> do
-        putStrLn "Internal Error: Tried to set Entity Map without loaded World."
-        return False
+setEntityMap m = do
+    world <- getWorld
+    case world of
+        Just w -> do
+            setWorld w {entities = m}
+        _ -> do
+            liftIO (putStrLn "Internal Error: Tried to set Entity Map without loaded World.")
+            return False
 
 getEntityById :: EntityId -> Game (Maybe Entity)
-getEntityById id = case getEntityMap of
-    Just m -> do
-        if member id m
-            then return $ Just (m ! id)
-            else return Nothing
-    _ -> return Nothing
+getEntityById id = do
+    entityMap <- getEntityMap
+    case entityMap of
+        Just m -> do
+            let memId = member id m
+            if memId
+                then return $ Just (m ! id)
+                else return Nothing
+        _ -> return Nothing
 
 getNextEntityId :: Game (Maybe EntityId)
-getNextEntityId = case getWorld of
-    Just w -> do
-        (EntityId id) <- nextEntityId w
-        w_new <- w {nextEntityId = (EntityId id + 1)}
-        case setWorld w_new of
-            True -> return Just (EntityId id)
-            _ -> return Nothing
-    _ -> return Nothing
-
-addNewEntity :: Entity -> Game (Maybe EntityId)
-addNewEntity e = case getNextEntityId of
-    Just id -> case getEntityMap of
-        Just m -> do
-            e_new <- e {entityId = id}
-            case (setEntityMap $ insert id e_new m) of
-                True -> return Just id
+getNextEntityId = do
+    world <- getWorld
+    case world of
+        Just w -> do
+            let id = nextEntityId w
+            let w_new = w {nextEntityId = (id + 1)}
+            setWorldSuc <- setWorld w_new
+            case setWorldSuc of
+                True -> return $ Just id
                 _ -> return Nothing
         _ -> return Nothing
-    _ -> return Nothing
 
-
-
+addNewEntity :: Entity -> Game (Maybe EntityId)
+addNewEntity e = do
+    nextId <- getNextEntityId
+    case nextId of
+        Just id -> do
+            entMap <- getEntityMap
+            case entMap of
+                Just m -> do
+                    let e_new = e {entityId = id}
+                    isEntSetSuc <- setEntityMap $ insert id e_new m
+                    case isEntSetSuc of
+                        True -> return $ Just id
+                        _ -> return Nothing
+                _ -> return Nothing
+        _ -> return Nothing
 
 data Difficulty = Difficulty Int deriving (Show)
 data Seed = Seed Integer deriving (Show)
@@ -108,7 +138,7 @@ data SessionSettings = SessionSettings
     } deriving (Show)
 
 data Session = Session
-    { sessionSettings :: sessionSettings
+    { sessionSettings :: SessionSettings
     , world :: Maybe World
     } deriving (Show)
 
@@ -118,25 +148,22 @@ getActiveSession = gets activeSession
 
 setActiveSession :: Session -> Game (Bool)
 setActiveSession s = do
-    modify $ \gs -> gs {activeSession = s}
+    modify $ \gs -> gs {activeSession = Just s}
     return True
 
 data Input
-    = Char Char
+    = Character Char
     | ESC
     deriving (Show)
 
 data InputReceiver = InputReceiver
-    { print :: Game ()
+    { printIR :: Game ()
     , handleInput :: Input -> Game ()
     , activate :: Game ()
-    , activateWithPrev :: InputReceiver -> Game ()
-    } deriving (Show)
+    , activateWithPrev :: Maybe InputReceiver -> Game ()
+    }
 
 getCurrentInputReceiver :: Game (Maybe InputReceiver)
 getCurrentInputReceiver = gets currentInputReceiver
 
 --setCurrentInputReceiver :: InputReceiver -> Game ()
-
--- Actions
-data Action = [ActionArgument] -> Game ()    

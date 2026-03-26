@@ -1,12 +1,20 @@
 module Core.Action
-    ( Action(..)
+    ( ActionType(..)
+    , Action(..)
     , DamageType(..)
-    , ElementalDamageType(..)
-    , KineticDamageType(..)
-    , 
+    , Range(..)
+    , Attack(..)
+    , ActionArgument(..)
     ) where
 
-import Core.Entity
+data ActionType
+    = Mov
+    | Att
+    deriving (Show)
+
+data Action = Action
+    { actionType :: ActionType
+    } deriving (Show)
 
 data DamageType
     = All
@@ -25,7 +33,7 @@ data DamageType
     | Choke
     deriving (Show)
 
-data Range = Range Int
+data Range = Range Int deriving (Show)
 
 data Attack = Attack
     { damageType :: DamageType
@@ -38,10 +46,8 @@ data ActionArgument
     = String String
     | Int Int
     | Float Float
-    | EntityId EntityId
+    -- | EntityId EntityId
     deriving (Show)
-
-data ActionId = ActionId Int deriving (Show)
 
 
 

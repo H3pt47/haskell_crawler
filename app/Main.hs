@@ -3,28 +3,37 @@ module Main (
     ) where
 
 import System.IO
-import Lib.Core
-import Lib.Menu
-import MainMenu
+import Control.Monad.State
+import Core.Game
+import Menus.MainMenu
+import Core.Menu
 
-createGameState :: GameState
-createGameState = GameState {
-    currentInputReceiver = mkReceiver createMainMenu
-}
+initialGameState :: GameState
+initialGameState = GameState
+    { currentInputReceiver = menuToInputReceiver mainMenu
+    , inputBuffer = ""
+    , activeSession = Nothing
+    , exit = False}
 
-mainLoop :: GameState -> IO ()
-mainLoop gs = do
-    putStrLn ((runOutput (currentInputReceiver gs)) gs)
-    c <- getChar
-    case (runInput (currentInputReceiver gs)) gs c of
-        UpdateState gs_new -> mainLoop gs_new
-        UpdateStateWithMessage gs_new msg -> putStrLn msg >> mainLoop gs_new
-        NoChange msg -> putStrLn msg >> mainLoop gs
+mainLoop :: Game ()
+mainLoop = do
+    maybeIR <- getCurrentInputReceiver
+    case maybeIR of
+        Just ir -> do
+            printIR ir
+            c <- liftIO getChar
+            (handleInput ir) (Character c)
+        Nothing -> liftIO (putStrLn "No Active Input Receiver")
+    shouldExit <- gets exit
+    if shouldExit
+        then liftIO (putStrLn "Now Exiting")
+        else mainLoop
 
 main :: IO ()
 main = do
     putStrLn "Hello"
     hSetBuffering stdin NoBuffering
     hSetEcho stdin False
-    mainLoop createGameState
-    --MainMenu.mainMenu
+
+    _ <- execStateT mainLoop initialGameState
+    putStrLn "GoodBye"
